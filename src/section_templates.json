@@ -1,0 +1,59 @@
+{
+  "section_templates": {
+    "header": {
+      "template": "<header class=\"site-header\" style=\"{header_custom_styles}\" data-animation=\"{entrance_animation}\" data-scroll-behavior=\"{scroll_behavior}\" data-scroll-threshold=\"{scroll_threshold}\"><div class=\"container\"><div class=\"topbar\">{brand_logo_html}<div class=\"brand__name\" style=\"{brand_font_style}\">{title}</div><nav class=\"primary-nav\">{navigation}</nav><div class=\"header-extras\">{contact_info_html}{social_links_html}{lang_selector_html}{cta_button_html}</div></div></div></header>",
+      "description": "Template para header con navegación, logo, CTA y extras"
+    },
+    "hero_single": {
+      "template": "<section class=\"hero\" style=\"{hero_bg_style}\"><div class=\"hero__bg\"></div><div class=\"container\" style=\"{hero_fonts}\">{eyebrow_html}<h1 class=\"hero__title\">{title}</h1><p class=\"hero__text\">{text}</p><div class=\"hero__cta\">{buttons_html}</div></div></section>",
+      "description": "Template para hero con una sola slide"
+    },
+    "hero_carousel": {
+      "template": "<section class=\"hero\"><div class=\"carousel\"><div class=\"slides\">{slides_html}</div><button class=\"nav-btn nav-prev\" onclick=\"moveSlide(-1)\">‹</button><button class=\"nav-btn nav-next\" onclick=\"moveSlide(1)\">›</button><div class=\"dots\">{dots_html}</div></div></section>",
+      "description": "Template para hero con múltiples slides (carousel)"
+    },
+    "section_with_cards": {
+      "template": "<section id=\"{section_id}\" class=\"{section_class}\"><div class=\"container\"><div class=\"section-head\"><div class=\"section-eyebrow\">{eyebrow}</div><h2 class=\"section-title\">{title}</h2><p class=\"section-desc\">{description}</p></div><div class=\"grid {grid_class}\">{cards}</div></div></section>",
+      "description": "Template genérico para secciones con cards"
+    },
+    "section_with_timeline": {
+      "template": "<section id=\"{section_id}\" class=\"container\"><div class=\"section-head\"><div class=\"section-eyebrow\">{eyebrow}</div><h2 class=\"section-title\">{title}</h2><p class=\"section-desc\">{description}</p></div><div class=\"timeline\">{timeline_items}</div></section>",
+      "description": "Template para secciones con timeline"
+    },
+    "footer": {
+      "template": "<footer class=\"site-footer\"><div class=\"container\"><p>&copy; 2025 Mi Sitio Web. Todos los derechos reservados.</p></div></footer>",
+      "description": "Template básico para footer"
+    }
+  },
+  "item_templates": {
+    "card_basic": {
+      "template": "<div class=\"card\"><span class=\"pill\" style=\"background-color: {pill_color}\">{pill_text}</span><h3>{title}</h3><p>{description}</p>{button_html}</div>",
+      "description": "Card básica con pill, título, descripción y botón opcional"
+    },
+    "card_news": {
+      "template": "<div class=\"card news-card\"><div class=\"news-img\">{icon}</div><div class=\"card-body\"><h3>{title}</h3><p class=\"meta\">{meta}</p><p>{description}</p><a href=\"{read_more_link}\">Leer más →</a></div></div>",
+      "description": "Card de noticias con imagen, meta información y enlace"
+    },
+    "card_pill": {
+      "template": "<div class=\"card\"><span class=\"pill\" style=\"background-color: {pill_color}\">{pill_text}</span><h3>{title}</h3><p>{description}</p>{button_html}</div>",
+      "description": "Card con pill destacado"
+    },
+    "card_simple": {
+      "template": "<div class=\"card\"><h3>{icon} {title}</h3><p>{description}</p>{button_html}</div>",
+      "description": "Card simple con icono y título"
+    },
+    "card_with_icon": {
+      "template": "<div class=\"card\"><h3>{icon} {title}</h3><p>{description}</p></div>",
+      "description": "Card con icono en el título"
+    },
+    "hero_slide": {
+      "template": "<div class=\"slide\"><div class=\"hero\" style=\"{hero_bg_style}\"><div class=\"hero__bg\"></div><div class=\"container\" style=\"{hero_fonts}\">{eyebrow_html}<h1 class=\"hero__title\">{title}</h1><p class=\"hero__text\">{text}</p><div class=\"hero__cta\">{buttons_html}</div></div></div></div>",
+      "description": "Slide individual para carousel de hero"
+    },
+    "timeline_item": {
+      "template": "<div class=\"tl-item\"><h4>{title}</h4><p>{description}</p></div>",
+      "description": "Item individual para timeline"
+    }
+  },
+  "javascript": "let currentSlide = 0; function updateDots() { const dots = document.querySelectorAll('.dot'); dots.forEach((dot, index) => { dot.classList.toggle('active', index === currentSlide); }); } function showSlide(index) { const slides = document.querySelector('.slides'); if (!slides) return; const totalSlides = slides.children.length; if (totalSlides === 0) return; currentSlide = (index + totalSlides) % totalSlides; slides.style.transform = `translateX(-${currentSlide * 100}%)`; updateDots(); } function moveSlide(direction) { showSlide(currentSlide + direction); } document.addEventListener('DOMContentLoaded', function() { updateDots(); setInterval(function() { moveSlide(1); }, 5000); });"
+}

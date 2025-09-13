@@ -29,9 +29,9 @@ class SectionsManager(QWidget):
     section_deleted = Signal(str)  # name
     sections_reordered = Signal(list)  # lista de nombres en nuevo orden
     
-    def __init__(self, parent=None):
+    def __init__(self, main_editor=None, parent=None):
         super().__init__(parent)
-        
+        self.main_editor = main_editor  # AGREGAR ESTA LÍNEA
         # Tipos de secciones disponibles
         self.section_types = {
             "header": {
@@ -405,20 +405,57 @@ class SectionsManager(QWidget):
 
     def on_timeline_config_changed(self, config_data):
         """Manejar cambios en configuración del timeline"""
+        # Encontrar la sección timeline y actualizar su configuración
+        for section in self.active_sections:
+            if section.section_type == "timeline":
+                section.config_data = config_data
+                break
+        
+        # Actualizar preview
+        if self.main_editor:
+            self.main_editor.update_preview()
+        
         print("⏱️ Configuración del timeline actualizada")
         
     def on_cards_config_changed(self, config_data):
         """Manejar cambios en configuración de cards"""
+        # Encontrar la sección cards y actualizar su configuración
+        for section in self.active_sections:
+            if section.section_type == "cards":
+                section.config_data = config_data
+                break
+        
+        # Actualizar preview
+        if self.main_editor:
+            self.main_editor.update_preview()
+    
         print("🃏 Configuración de cards actualizada")
         
     def on_hero_config_changed(self, config_data):
         """Manejar cambios en configuración del hero"""
+        # Encontrar la sección hero y actualizar su configuración
+        for section in self.active_sections:
+            if section.section_type == "hero":
+                section.config_data = config_data
+                break
+        
+        # Actualizar preview
+        if self.main_editor:
+            self.main_editor.update_preview()
+        
         print(f"🎨 Configuración del hero actualizada")
-    
+
     def on_header_config_changed(self, config_data):
-        """Manejar cambios en configuración del header"""
-        # Aquí puedes emitir un signal o notificar al parent
-        print(f"📝 Configuración del header actualizada")
+        for section in self.active_sections:
+            if section.section_type == "header":
+                section.config_data = config_data
+                break
+        
+        # CAMBIAR ESTA LÍNEA:
+        if self.main_editor:
+            self.main_editor.update_preview()
+        
+        print(f"🏠 Configuración del header actualizada")
 
     def update_header_sections(self):
         """Actualizar secciones en todos los headers activos"""

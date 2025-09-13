@@ -1,14 +1,133 @@
 import os
 import tempfile
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QTabWidget, QToolButton, 
-    QTextEdit, QSizePolicy
-)
-from PySide6.QtCore import Qt, Signal, QUrl
-from PySide6.QtGui import QFont, QDesktopServices
+
+from PySide6.QtCore import QRect, Qt, QUrl, Signal, QSize
+from PySide6.QtGui import QColor, QDesktopServices, QFont, QPainter, QTextCursor, QTextFormat
 from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QPlainTextEdit,
+    QSizePolicy,
+    QTabWidget,
+    QTextEdit,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from html_highlighter import HTMLHighlighter
+
+
+class LineNumberArea(QWidget):
+    """Panel lateral para números de línea y marcadores de error"""
+    
+    def __init__(self, editor):
+        super().__init__(editor)
+        self.code_editor = editor
+        self.errors = {}  # {line_number: error_message}
+    
+    def set_errors(self, errors):
+        """Establecer errores por línea"""
+        self.errors = {}
+        for error in errors:
+            self.errors[error.line] = error.message
+        self.update()
+    
+    def sizeHint(self):
+        return QSize(self.code_editor.line_number_area_width(), 0)
+    
+    def paintEvent(self, event):
+        self.code_editor.line_number_area_paint_event(event)
+
+
+class CodeEditor(QPlainTextEdit):
+    """Editor de código con números de línea y marcadores de error"""
+    
+    def __init__(self):
+        super().__init__()
+        
+        self.line_number_area = LineNumberArea(self)
+        self.blockCountChanged.connect(self.update_line_number_area_width)
+        self.updateRequest.connect(self.update_line_number_area)
+        self.cursorPositionChanged.connect(self.highlight_current_line)
+        
+        self.update_line_number_area_width(0)
+        self.highlight_current_line()
+    
+    def set_errors(self, errors):
+        """Establecer errores para mostrar marcadores"""
+        self.line_number_area.set_errors(errors)
+    
+    def line_number_area_width(self):
+        digits = 1
+        max_num = max(1, self.blockCount())
+        while max_num >= 10:
+            max_num //= 10
+            digits += 1
+        
+        space = 3 + self.fontMetrics().horizontalAdvance('9') * digits + 20  # +20 para marcadores
+        return space
+    
+    def update_line_number_area_width(self, newBlockCount):
+        self.setViewportMargins(self.line_number_area_width(), 0, 0, 0)
+    
+    def update_line_number_area(self, rect, dy):
+        if dy:
+            self.line_number_area.scroll(0, dy)
+        else:
+            self.line_number_area.update(0, rect.y(), self.line_number_area.width(), rect.height())
+        
+        if rect.contains(self.viewport().rect()):
+            self.update_line_number_area_width(0)
+    
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        cr = self.contentsRect()
+        self.line_number_area.setGeometry(QRect(cr.left(), cr.top(), self.line_number_area_width(), cr.height()))
+    
+    def line_number_area_paint_event(self, event):
+        painter = QPainter(self.line_number_area)
+        painter.fillRect(event.rect(), QColor(240, 240, 240))
+        
+        block = self.firstVisibleBlock()
+        block_number = block.blockNumber()
+        top = self.blockBoundingGeometry(block).translated(self.contentOffset()).top()
+        bottom = top + self.blockBoundingRect(block).height()
+        
+        while block.isValid() and top <= event.rect().bottom():
+            if block.isVisible() and bottom >= event.rect().top():
+                line_number = block_number + 1
+                
+                # Dibujar número de línea
+                painter.setPen(QColor(120, 120, 120))
+                painter.drawText(0, int(top), self.line_number_area.width() - 20, 
+                               self.fontMetrics().height(), Qt.AlignRight, str(line_number))
+                
+                # Dibujar marcador de error si existe
+                if line_number in self.line_number_area.errors:
+                    painter.setPen(QColor(220, 50, 50))
+                    painter.setBrush(QColor(220, 50, 50))
+                    painter.drawEllipse(self.line_number_area.width() - 15, 
+                                      int(top + self.fontMetrics().height() // 2 - 3), 6, 6)
+            
+            block = block.next()
+            top = bottom
+            bottom = top + self.blockBoundingRect(block).height()
+            block_number += 1
+    
+    def highlight_current_line(self):
+        extra_selections = []
+        
+        if not self.isReadOnly():
+            selection = QTextEdit.ExtraSelection()
+            line_color = QColor(Qt.yellow).lighter(160)
+            selection.format.setBackground(line_color)
+            selection.format.setProperty(QTextFormat.FullWidthSelection, True)
+            selection.cursor = self.textCursor()
+            selection.cursor.clearSelection()
+            extra_selections.append(selection)
+        
+        self.setExtraSelections(extra_selections)
 
 
 class HTMLPreviewPanel(QWidget):
@@ -115,8 +234,8 @@ class HTMLPreviewPanel(QWidget):
         html_layout = QVBoxLayout(html_widget)
         html_layout.setContentsMargins(8, 8, 8, 8)
         
-        # Editor de texto para mostrar código HTML
-        self.html_source_view = QTextEdit()
+        # Editor de código con números de línea y marcadores de error
+        self.html_source_view = CodeEditor()
         self.html_source_view.setReadOnly(True)
         self.html_source_view.setFont(QFont("Consolas", 10))
         
@@ -126,7 +245,7 @@ class HTMLPreviewPanel(QWidget):
         html_layout.addWidget(self.html_source_view)
         self.preview_tabs.addTab(html_widget, "📄 Código HTML")
     
-    def update_preview(self, html_content):
+    def update_preview(self, html_content, errors=None):
         """Actualizar el preview con nuevo contenido HTML"""
         try:
             # Guardar HTML en archivo temporal
@@ -156,6 +275,12 @@ class HTMLPreviewPanel(QWidget):
             """
             self.preview_browser.setHtml(error_html)
             self.html_source_view.setPlainText(f"Error: {str(e)}")
+        # Mostrar errores en marcadores de línea
+        if errors:
+            self.html_source_view.set_errors(errors)
+        else:
+            self.html_source_view.set_errors([])
+            
     
     def toggle_mobile_view(self):
         """Alternar entre vista móvil y desktop"""
