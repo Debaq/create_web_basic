@@ -1,0 +1,52 @@
+{
+  "Bootstrap Default": {
+    "primary": "#007bff",
+    "secondary": "#6c757d",
+    "success": "#28a745",
+    "danger": "#dc3545",
+    "warning": "#ffc107",
+    "info": "#17a2b8",
+    "light": "#f8f9fa",
+    "dark": "#343a40"
+  },
+  "Material Design": {
+    "primary": "#2196f3",
+    "secondary": "#757575",
+    "success": "#4caf50",
+    "danger": "#f44336",
+    "warning": "#ff9800",
+    "info": "#00bcd4",
+    "light": "#fafafa",
+    "dark": "#212121"
+  },
+  "Dark Theme": {
+    "primary": "#bb86fc",
+    "secondary": "#03dac6",
+    "success": "#00c853",
+    "danger": "#cf6679",
+    "warning": "#ffab00",
+    "info": "#64b5f6",
+    "light": "#1e1e1e",
+    "dark": "#ffffff"
+  },
+  "Ocean Blue": {
+    "primary": "#006994",
+    "secondary": "#4a90a4",
+    "success": "#52b788",
+    "danger": "#e63946",
+    "warning": "#f77f00",
+    "info": "#219ebc",
+    "light": "#f1faee",
+    "dark": "#264653"
+  },
+  "Sunset Orange": {
+    "primary": "#f4511e",
+    "secondary": "#8d6e63",
+    "success": "#689f38",
+    "danger": "#d32f2f",
+    "warning": "#ffa000",
+    "info": "#0288d1",
+    "light": "#fff3e0",
+    "dark": "#3e2723"
+  }
+}
