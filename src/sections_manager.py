@@ -9,6 +9,7 @@ from header_config import HeaderConfigPanel
 from hero_config import HeroConfigPanel
 from cards_config import CardsConfigPanel
 from timeline_config import TimelineConfigPanel
+from footer_config import FooterConfigPanel
 
 class SectionItem:
     """Representa una sección individual"""
@@ -385,6 +386,11 @@ class SectionsManager(QWidget):
                 active_cdns=getattr(self.parent(), 'active_cdns', {})
             )
             tab_widget.config_changed.connect(self.on_timeline_config_changed)
+
+        elif section.section_type == "footer":
+            tab_widget = FooterConfigPanel()
+            tab_widget.config_changed.connect(self.on_footer_config_changed)
+
         else:
             # Widget genérico para otras secciones
             tab_widget = QWidget()
@@ -402,6 +408,21 @@ class SectionsManager(QWidget):
             "widget": tab_widget,
             "index": tab_index
         }
+
+
+
+    def on_footer_config_changed(self, config_data):
+        """Manejar cambios en la configuración del footer"""
+        for section in self.active_sections:
+            if section.section_type == "footer":
+                section.config_data = config_data
+                break
+
+        if self.main_editor:
+            self.main_editor.update_preview()
+
+        print("🔻 Configuración del footer actualizada")
+
 
     def on_timeline_config_changed(self, config_data):
         """Manejar cambios en configuración del timeline"""
