@@ -359,16 +359,21 @@ class SectionsManager(QWidget):
         """Crear tab dinámico para una sección"""
         if not self.tabs_widget:
             return
-        
+
         # Crear widget específico según el tipo de sección
         if section.section_type == "header":
-            # Crear panel de configuración del header
-            tab_widget = HeaderConfigPanel(
-                active_cdns=getattr(self.parent(), 'active_cdns', {}),
-                active_sections=self.active_sections
-            )
-            # Conectar signal de cambios
-            tab_widget.config_changed.connect(self.on_header_config_changed)
+                # Crear panel de configuración del header
+                tab_widget = HeaderConfigPanel(
+                    active_cdns=getattr(self.parent(), 'active_cdns', {}),
+                    active_sections=self.active_sections
+                )
+                # Conectar signal de cambios
+                tab_widget.config_changed.connect(self.on_header_config_changed)
+                # NUEVO: Conectar sincronización de colores
+                tab_widget.color_changed.connect(self.on_section_color_changed)
+
+
+
         elif section.section_type == "hero":
             # Crear panel de configuración del hero
             tab_widget = HeroConfigPanel(
@@ -376,7 +381,7 @@ class SectionsManager(QWidget):
             )
             # Conectar signal de cambios
             tab_widget.config_changed.connect(self.on_hero_config_changed)
-        elif section.section_type == "cards":  # AGREGAR ESTA LÍNEA
+        elif section.section_type == "cards":
             tab_widget = CardsConfigPanel(
                 active_cdns=getattr(self.parent(), 'active_cdns', {})
             )
@@ -386,11 +391,11 @@ class SectionsManager(QWidget):
                 active_cdns=getattr(self.parent(), 'active_cdns', {})
             )
             tab_widget.config_changed.connect(self.on_timeline_config_changed)
-
         elif section.section_type == "footer":
-            tab_widget = FooterConfigPanel()
+            tab_widget = FooterConfigPanel(
+                active_cdns=getattr(self.parent(), 'active_cdns', {})
+            )
             tab_widget.config_changed.connect(self.on_footer_config_changed)
-
         else:
             # Widget genérico para otras secciones
             tab_widget = QWidget()
@@ -402,7 +407,7 @@ class SectionsManager(QWidget):
 
         # Agregar tab
         tab_index = self.tabs_widget.addTab(tab_widget, section.name)
-        
+
         # Guardar referencia
         self.dynamic_tabs[section.name] = {
             "widget": tab_widget,
@@ -567,3 +572,10 @@ class SectionsManager(QWidget):
             
             # Actualizar diccionario de tabs
             self.dynamic_tabs[new_name] = self.dynamic_tabs.pop(old_tab_name)
+
+    def on_section_color_changed(self, section_type, color_key, color_value):
+        """Recibir cambio de color desde una sección y enviarlo al general"""
+        if self.main_editor and hasattr(self.main_editor, 'general_config'):
+            self.main_editor.general_config.receive_section_color_change(
+                section_type, color_key, color_value
+            )

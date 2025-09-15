@@ -1,9 +1,11 @@
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QFormLayout, QGroupBox,
-    QLineEdit, QCheckBox, QTabWidget, QHBoxLayout,
-    QTextEdit, QLabel
+    QWidget, QVBoxLayout, QHBoxLayout, QFormLayout, QGroupBox,
+    QLineEdit, QCheckBox, QComboBox, QLabel, QTabWidget,
+    QTextEdit, QGridLayout
 )
 from PySide6.QtCore import Signal
+from ui_tools import ColorPickerWithInput, FontComboBox
+from icon_inputs import IconLineEdit, IconTextEdit
 
 
 class FooterConfigPanel(QWidget):
@@ -12,60 +14,90 @@ class FooterConfigPanel(QWidget):
     # Signal emitido cuando cambia alguna configuración
     config_changed = Signal(dict)
 
-    def __init__(self, parent=None):
+    def __init__(self, active_cdns=None, parent=None):
         super().__init__(parent)
+
+        # CDNs activos para fuentes e iconos
+        self.active_cdns = active_cdns or {}
 
         # Datos de configuración del footer
         self.config_data = {
             "enabled": True,
-            "contact_social": {
+            "basic": {
+                "layout": "4_columns",  # "1_column", "2_columns", "3_columns", "4_columns"
+                "background_color": "#212529",
+                "text_color": "#ffffff",
+                "link_color": "#ffffff",
+                "link_hover_color": "#007bff",
+                "border_top": True,
+                "border_color": "#dee2e6"
+            },
+            "company": {
+                "logo_url": "",
+                "company_name": "Mi Empresa",
+                "description": "Descripción breve de la empresa y sus servicios.",
                 "address": "",
                 "phone": "",
-                "email": "",
-                "social_media": {
-                    "facebook": "",
-                    "twitter": "",
-                    "instagram": "",
-                    "linkedin": "",
-                    "youtube": "",
-                    "github": ""
-                }
+                "email": ""
             },
             "links": {
-                "columns": [
-                    {"title": "Columna 1", "links": [{"text": "", "url": ""} for _ in range(3)]},
-                    {"title": "Columna 2", "links": [{"text": "", "url": ""} for _ in range(3)]},
-                    {"title": "Columna 3", "links": [{"text": "", "url": ""} for _ in range(3)]}
-                ]
+                "column_1": {
+                    "title": "Servicios",
+                    "links": [
+                        {"text": "Servicio 1", "url": "#"},
+                        {"text": "Servicio 2", "url": "#"},
+                        {"text": "Servicio 3", "url": "#"}
+                    ]
+                },
+                "column_2": {
+                    "title": "Empresa",
+                    "links": [
+                        {"text": "Sobre nosotros", "url": "#"},
+                        {"text": "Equipo", "url": "#"},
+                        {"text": "Carreras", "url": "#"}
+                    ]
+                },
+                "column_3": {
+                    "title": "Soporte",
+                    "links": [
+                        {"text": "Ayuda", "url": "#"},
+                        {"text": "Contacto", "url": "#"},
+                        {"text": "FAQ", "url": "#"}
+                    ]
+                }
             },
-            "legal": {
-                "copyright": "© 2024 Mi Empresa",
-                "legal_text": "",
+            "social": {
+                "title": "Síguenos",
+                "facebook": "",
+                "twitter": "",
+                "instagram": "",
+                "linkedin": "",
+                "youtube": "",
+                "github": ""
             },
             "newsletter": {
                 "enabled": False,
-                "placeholder": "Tu email",
+                "title": "Newsletter",
+                "description": "Suscríbete para recibir noticias y actualizaciones.",
                 "button_text": "Suscribirse",
+                "placeholder": "Tu email"
             },
-            "partners": {
-                "logos": ["" for _ in range(5)]
+            "legal": {
+                "copyright_text": "© 2025 Mi Empresa. Todos los derechos reservados.",
+                "privacy_policy_url": "",
+                "terms_url": "",
+                "cookies_url": ""
             }
         }
 
-        # Referencias a widgets
-        self.contact_inputs = {}
-        self.social_inputs = {}
-        self.link_title_inputs = []
-        self.link_inputs = []
-        self.legal_inputs = {}
-        self.newsletter_inputs = {}
-        self.partner_inputs = []
+        # Referencias a widgets de enlaces dinámicos
+        self.link_inputs = {}
 
         self.setup_ui()
         self.connect_signals()
 
-    # -------------------- UI SETUP --------------------
     def setup_ui(self):
+        """Configurar la interfaz"""
         layout = QVBoxLayout(self)
 
         # Checkbox principal para activar/desactivar
@@ -79,175 +111,381 @@ class FooterConfigPanel(QWidget):
         layout.addWidget(self.tabs)
 
         # Crear tabs
-        self.tabs.addTab(self.create_contact_tab(), "Contacto")
+        self.tabs.addTab(self.create_basic_tab(), "Básico")
+        self.tabs.addTab(self.create_company_tab(), "Empresa")
         self.tabs.addTab(self.create_links_tab(), "Enlaces")
-        self.tabs.addTab(self.create_legal_tab(), "Legal")
+        self.tabs.addTab(self.create_social_tab(), "Redes Sociales")
         self.tabs.addTab(self.create_newsletter_tab(), "Newsletter")
-        self.tabs.addTab(self.create_partners_tab(), "Partners")
+        self.tabs.addTab(self.create_legal_tab(), "Legal")
 
-    def create_contact_tab(self):
+    def create_basic_tab(self):
+        """Tab de configuración básica"""
         tab = QWidget()
         layout = QVBoxLayout(tab)
 
-        # Información de contacto
-        contact_group = QGroupBox("Información de contacto")
-        contact_layout = QFormLayout(contact_group)
+        # Layout del footer
+        layout_group = QGroupBox("Diseño")
+        layout_form = QFormLayout(layout_group)
 
-        self.contact_inputs["address"] = QLineEdit(self.config_data["contact_social"]["address"])
-        contact_layout.addRow("Dirección:", self.contact_inputs["address"])
+        self.layout_combo = QComboBox()
+        self.layout_combo.addItem("1 Columna", "1_column")
+        self.layout_combo.addItem("2 Columnas", "2_columns")
+        self.layout_combo.addItem("3 Columnas", "3_columns")
+        self.layout_combo.addItem("4 Columnas", "4_columns")
 
-        self.contact_inputs["phone"] = QLineEdit(self.config_data["contact_social"]["phone"])
-        contact_layout.addRow("Teléfono:", self.contact_inputs["phone"])
+        # Seleccionar valor actual
+        for i in range(self.layout_combo.count()):
+            if self.layout_combo.itemData(i) == self.config_data["basic"]["layout"]:
+                self.layout_combo.setCurrentIndex(i)
+                break
 
-        self.contact_inputs["email"] = QLineEdit(self.config_data["contact_social"]["email"])
-        contact_layout.addRow("Email:", self.contact_inputs["email"])
+        layout_form.addRow("Layout:", self.layout_combo)
+        layout.addWidget(layout_group)
 
-        layout.addWidget(contact_group)
+        # Colores
+        colors_group = QGroupBox("Colores")
+        colors_form = QFormLayout(colors_group)
 
-        # Redes sociales
-        social_group = QGroupBox("Redes sociales")
-        social_layout = QFormLayout(social_group)
+        self.bg_color_picker = ColorPickerWithInput(self.config_data["basic"]["background_color"])
+        colors_form.addRow("Fondo:", self.bg_color_picker)
 
-        for network in ["facebook", "twitter", "instagram", "linkedin", "youtube", "github"]:
-            self.social_inputs[network] = QLineEdit(self.config_data["contact_social"]["social_media"][network])
-            social_layout.addRow(f"{network.capitalize()}:", self.social_inputs[network])
+        self.text_color_picker = ColorPickerWithInput(self.config_data["basic"]["text_color"])
+        colors_form.addRow("Texto:", self.text_color_picker)
 
-        layout.addWidget(social_group)
+        self.link_color_picker = ColorPickerWithInput(self.config_data["basic"]["link_color"])
+        colors_form.addRow("Enlaces:", self.link_color_picker)
+
+        self.link_hover_color_picker = ColorPickerWithInput(self.config_data["basic"]["link_hover_color"])
+        colors_form.addRow("Enlaces hover:", self.link_hover_color_picker)
+
+        layout.addWidget(colors_group)
+
+        # Borde superior
+        border_group = QGroupBox("Borde Superior")
+        border_form = QFormLayout(border_group)
+
+        self.border_checkbox = QCheckBox("Mostrar borde superior")
+        self.border_checkbox.setChecked(self.config_data["basic"]["border_top"])
+        border_form.addRow("", self.border_checkbox)
+
+        self.border_color_picker = ColorPickerWithInput(self.config_data["basic"]["border_color"])
+        border_form.addRow("Color del borde:", self.border_color_picker)
+
+        layout.addWidget(border_group)
         layout.addStretch()
+
+        return tab
+
+    def create_company_tab(self):
+        """Tab de información de la empresa"""
+        tab = QWidget()
+        layout = QFormLayout(tab)
+
+        # Logo
+        self.logo_url_input = IconLineEdit(self.config_data["company"]["logo_url"], self.active_cdns)
+        self.logo_url_input.setPlaceholderText("https://ejemplo.com/logo.png")
+        layout.addRow("Logo URL:", self.logo_url_input)
+
+        # Nombre de la empresa
+        self.company_name_input = IconLineEdit(self.config_data["company"]["company_name"], self.active_cdns)
+        self.company_name_input.setPlaceholderText("Nombre de la empresa")
+        layout.addRow("Nombre:", self.company_name_input)
+
+        # Descripción
+        self.description_input = IconTextEdit(self.config_data["company"]["description"], self.active_cdns)
+        self.description_input.setPlaceholderText("Descripción breve de la empresa")
+        self.description_input.setMaximumHeight(80)
+        layout.addRow("Descripción:", self.description_input)
+
+        # Dirección
+        self.address_input = IconLineEdit(self.config_data["company"]["address"], self.active_cdns)
+        self.address_input.setPlaceholderText("📍 Dirección completa")
+        layout.addRow("Dirección:", self.address_input)
+
+        # Teléfono
+        self.phone_input = IconLineEdit(self.config_data["company"]["phone"], self.active_cdns)
+        self.phone_input.setPlaceholderText("📞 +56 9 1234 5678")
+        layout.addRow("Teléfono:", self.phone_input)
+
+        # Email
+        self.email_input = IconLineEdit(self.config_data["company"]["email"], self.active_cdns)
+        self.email_input.setPlaceholderText("✉️ contacto@empresa.com")
+        layout.addRow("Email:", self.email_input)
+
         return tab
 
     def create_links_tab(self):
+        """Tab de configuración de enlaces"""
         tab = QWidget()
         layout = QVBoxLayout(tab)
 
-        for idx, column in enumerate(self.config_data["links"]["columns"]):
-            group = QGroupBox(f"Columna {idx + 1}")
-            group_layout = QFormLayout(group)
+        # Crear grupos para cada columna
+        for i in range(1, 4):  # Columnas 1, 2, 3
+            column_key = f"column_{i}"
+            column_data = self.config_data["links"][column_key]
 
-            title_input = QLineEdit(column["title"])
-            self.link_title_inputs.append(title_input)
-            group_layout.addRow("Título columna:", title_input)
+            group = QGroupBox(f"Columna {i}")
+            group_layout = QVBoxLayout(group)
 
-            link_inputs_col = []
-            for link_idx in range(3):
-                text_input = QLineEdit(column["links"][link_idx]["text"])
-                url_input = QLineEdit(column["links"][link_idx]["url"])
-                pair_layout = QHBoxLayout()
-                pair_layout.addWidget(QLabel("Texto:"))
-                pair_layout.addWidget(text_input)
-                pair_layout.addWidget(QLabel("URL:"))
-                pair_layout.addWidget(url_input)
-                group_layout.addRow(f"Link {link_idx + 1}", pair_layout)
-                link_inputs_col.append((text_input, url_input))
-            self.link_inputs.append(link_inputs_col)
+            # Título de la columna
+            title_input = IconLineEdit(column_data["title"], self.active_cdns)
+            title_input.setPlaceholderText(f"Título columna {i}")
+            group_layout.addWidget(QLabel("Título:"))
+            group_layout.addWidget(title_input)
+
+            # Enlaces de la columna
+            links_grid = QGridLayout()
+            links_grid.addWidget(QLabel("Texto"), 0, 0)
+            links_grid.addWidget(QLabel("URL"), 0, 1)
+
+            # Crear inputs para los enlaces
+            column_inputs = {"title": title_input, "links": []}
+
+            for j, link_data in enumerate(column_data["links"]):
+                row = j + 1
+
+                text_input = IconLineEdit(link_data["text"], self.active_cdns)
+                text_input.setPlaceholderText(f"Enlace {j+1}")
+                links_grid.addWidget(text_input, row, 0)
+
+                url_input = IconLineEdit(link_data["url"], self.active_cdns)
+                url_input.setPlaceholderText("https://ejemplo.com")
+                links_grid.addWidget(url_input, row, 1)
+
+                column_inputs["links"].append({"text": text_input, "url": url_input})
+
+            group_layout.addLayout(links_grid)
+            self.link_inputs[column_key] = column_inputs
 
             layout.addWidget(group)
 
         layout.addStretch()
         return tab
 
-    def create_legal_tab(self):
+    def create_social_tab(self):
+        """Tab de redes sociales"""
         tab = QWidget()
         layout = QFormLayout(tab)
 
-        self.legal_inputs["copyright"] = QLineEdit(self.config_data["legal"]["copyright"])
-        layout.addRow("Copyright:", self.legal_inputs["copyright"])
+        # Título de la sección
+        self.social_title_input = IconLineEdit(self.config_data["social"]["title"], self.active_cdns)
+        self.social_title_input.setPlaceholderText("Título de redes sociales")
+        layout.addRow("Título:", self.social_title_input)
 
-        self.legal_inputs["legal_text"] = QTextEdit(self.config_data["legal"]["legal_text"])
-        self.legal_inputs["legal_text"].setMaximumHeight(80)
-        layout.addRow("Texto legal:", self.legal_inputs["legal_text"])
+        # Redes sociales
+        self.social_inputs = {}
+        social_platforms = [
+            ("facebook", "Facebook"),
+            ("twitter", "Twitter/X"),
+            ("instagram", "Instagram"),
+            ("linkedin", "LinkedIn"),
+            ("youtube", "YouTube"),
+            ("github", "GitHub")
+        ]
+
+        for key, label in social_platforms:
+            input_field = IconLineEdit(self.config_data["social"][key], self.active_cdns)
+            input_field.setPlaceholderText(f"https://{key}.com/usuario")
+            self.social_inputs[key] = input_field
+            layout.addRow(f"{label}:", input_field)
 
         return tab
 
     def create_newsletter_tab(self):
+        """Tab de newsletter"""
         tab = QWidget()
         layout = QFormLayout(tab)
 
-        self.newsletter_inputs["enabled"] = QCheckBox("Habilitar Newsletter")
-        self.newsletter_inputs["enabled"].setChecked(self.config_data["newsletter"]["enabled"])
-        layout.addRow("", self.newsletter_inputs["enabled"])
+        # Activar newsletter
+        self.newsletter_enabled_checkbox = QCheckBox("Activar sección de newsletter")
+        self.newsletter_enabled_checkbox.setChecked(self.config_data["newsletter"]["enabled"])
+        layout.addRow("", self.newsletter_enabled_checkbox)
 
-        self.newsletter_inputs["placeholder"] = QLineEdit(self.config_data["newsletter"]["placeholder"])
-        layout.addRow("Placeholder:", self.newsletter_inputs["placeholder"])
+        # Título
+        self.newsletter_title_input = IconLineEdit(self.config_data["newsletter"]["title"], self.active_cdns)
+        self.newsletter_title_input.setPlaceholderText("Título del newsletter")
+        layout.addRow("Título:", self.newsletter_title_input)
 
-        self.newsletter_inputs["button_text"] = QLineEdit(self.config_data["newsletter"]["button_text"])
-        layout.addRow("Texto botón:", self.newsletter_inputs["button_text"])
+        # Descripción
+        self.newsletter_description_input = IconTextEdit(self.config_data["newsletter"]["description"], self.active_cdns)
+        self.newsletter_description_input.setPlaceholderText("Descripción del newsletter")
+        self.newsletter_description_input.setMaximumHeight(60)
+        layout.addRow("Descripción:", self.newsletter_description_input)
+
+        # Texto del botón
+        self.newsletter_button_input = IconLineEdit(self.config_data["newsletter"]["button_text"], self.active_cdns)
+        self.newsletter_button_input.setPlaceholderText("Texto del botón")
+        layout.addRow("Botón:", self.newsletter_button_input)
+
+        # Placeholder del input
+        self.newsletter_placeholder_input = IconLineEdit(self.config_data["newsletter"]["placeholder"], self.active_cdns)
+        self.newsletter_placeholder_input.setPlaceholderText("Placeholder del campo email")
+        layout.addRow("Placeholder:", self.newsletter_placeholder_input)
 
         return tab
 
-    def create_partners_tab(self):
+    def create_legal_tab(self):
+        """Tab de información legal"""
         tab = QWidget()
         layout = QFormLayout(tab)
 
-        for idx in range(len(self.config_data["partners"]["logos"])):
-            line_edit = QLineEdit(self.config_data["partners"]["logos"][idx])
-            self.partner_inputs.append(line_edit)
-            layout.addRow(f"Logo {idx + 1} URL:", line_edit)
+        # Copyright
+        self.copyright_input = IconLineEdit(self.config_data["legal"]["copyright_text"], self.active_cdns)
+        self.copyright_input.setPlaceholderText("© 2025 Mi Empresa. Todos los derechos reservados.")
+        layout.addRow("Copyright:", self.copyright_input)
 
-        layout.addRow("", QLabel("Dejar vacío para omitir logos"))
+        # Enlaces legales
+        self.privacy_url_input = IconLineEdit(self.config_data["legal"]["privacy_policy_url"], self.active_cdns)
+        self.privacy_url_input.setPlaceholderText("https://ejemplo.com/privacidad")
+        layout.addRow("Política de privacidad:", self.privacy_url_input)
+
+        self.terms_url_input = IconLineEdit(self.config_data["legal"]["terms_url"], self.active_cdns)
+        self.terms_url_input.setPlaceholderText("https://ejemplo.com/terminos")
+        layout.addRow("Términos de uso:", self.terms_url_input)
+
+        self.cookies_url_input = IconLineEdit(self.config_data["legal"]["cookies_url"], self.active_cdns)
+        self.cookies_url_input.setPlaceholderText("https://ejemplo.com/cookies")
+        layout.addRow("Política de cookies:", self.cookies_url_input)
+
         return tab
 
-    # -------------------- SIGNALS --------------------
     def connect_signals(self):
-        self.enabled_checkbox.toggled.connect(self.on_enabled_toggled)
+        """Conectar signals de cambios"""
+        # Checkbox principal
+        self.enabled_checkbox.toggled.connect(self.on_enabled_changed)
 
-        for key, widget in self.contact_inputs.items():
-            widget.textChanged.connect(lambda text, k=key: self.update_contact(k, text))
-        for key, widget in self.social_inputs.items():
-            widget.textChanged.connect(lambda text, k=key: self.update_social(k, text))
+        # Tab básico
+        self.layout_combo.currentTextChanged.connect(self.on_config_changed)
+        self.bg_color_picker.color_changed.connect(self.on_config_changed)
+        self.text_color_picker.color_changed.connect(self.on_config_changed)
+        self.link_color_picker.color_changed.connect(self.on_config_changed)
+        self.link_hover_color_picker.color_changed.connect(self.on_config_changed)
+        self.border_checkbox.toggled.connect(self.on_config_changed)
+        self.border_color_picker.color_changed.connect(self.on_config_changed)
 
-        for idx, title_input in enumerate(self.link_title_inputs):
-            title_input.textChanged.connect(lambda text, i=idx: self.update_link_title(i, text))
-        for col_idx, link_inputs_col in enumerate(self.link_inputs):
-            for link_idx, (text_input, url_input) in enumerate(link_inputs_col):
-                text_input.textChanged.connect(lambda text, c=col_idx, l=link_idx: self.update_link(c, l, "text", text))
-                url_input.textChanged.connect(lambda text, c=col_idx, l=link_idx: self.update_link(c, l, "url", text))
+        # Tab empresa
+        self.logo_url_input.textChanged.connect(self.on_config_changed)
+        self.company_name_input.textChanged.connect(self.on_config_changed)
+        self.description_input.textChanged.connect(self.on_config_changed)
+        self.address_input.textChanged.connect(self.on_config_changed)
+        self.phone_input.textChanged.connect(self.on_config_changed)
+        self.email_input.textChanged.connect(self.on_config_changed)
 
-        self.legal_inputs["copyright"].textChanged.connect(
-            lambda text: self.update_legal("copyright", text))
-        self.legal_inputs["legal_text"].textChanged.connect(
-            lambda text: self.update_legal("legal_text", text))
+        # Tab enlaces
+        for column_inputs in self.link_inputs.values():
+            column_inputs["title"].textChanged.connect(self.on_config_changed)
+            for link_input in column_inputs["links"]:
+                link_input["text"].textChanged.connect(self.on_config_changed)
+                link_input["url"].textChanged.connect(self.on_config_changed)
 
-        self.newsletter_inputs["enabled"].toggled.connect(
-            lambda checked: self.update_newsletter("enabled", checked))
-        self.newsletter_inputs["placeholder"].textChanged.connect(
-            lambda text: self.update_newsletter("placeholder", text))
-        self.newsletter_inputs["button_text"].textChanged.connect(
-            lambda text: self.update_newsletter("button_text", text))
+        # Tab redes sociales
+        self.social_title_input.textChanged.connect(self.on_config_changed)
+        for social_input in self.social_inputs.values():
+            social_input.textChanged.connect(self.on_config_changed)
 
-        for idx, widget in enumerate(self.partner_inputs):
-            widget.textChanged.connect(lambda text, i=idx: self.update_partner_logo(i, text))
+        # Tab newsletter
+        self.newsletter_enabled_checkbox.toggled.connect(self.on_config_changed)
+        self.newsletter_title_input.textChanged.connect(self.on_config_changed)
+        self.newsletter_description_input.textChanged.connect(self.on_config_changed)
+        self.newsletter_button_input.textChanged.connect(self.on_config_changed)
+        self.newsletter_placeholder_input.textChanged.connect(self.on_config_changed)
 
-    # -------------------- UPDATE METHODS --------------------
-    def on_enabled_toggled(self, checked):
-        self.config_data["enabled"] = checked
-        self.tabs.setEnabled(checked)
+        # Tab legal
+        self.copyright_input.textChanged.connect(self.on_config_changed)
+        self.privacy_url_input.textChanged.connect(self.on_config_changed)
+        self.terms_url_input.textChanged.connect(self.on_config_changed)
+        self.cookies_url_input.textChanged.connect(self.on_config_changed)
+
+    def on_enabled_changed(self, enabled):
+        """Handler cuando se activa/desactiva el footer"""
+        self.config_data["enabled"] = enabled
+        self.tabs.setEnabled(enabled)
+        self.on_config_changed()
+
+    def on_config_changed(self):
+        """Handler cuando cambia alguna configuración"""
+        self.update_config_data()
         self.config_changed.emit(self.config_data)
 
-    def update_contact(self, key, value):
-        self.config_data["contact_social"][key] = value
-        self.config_changed.emit(self.config_data)
+    def update_config_data(self):
+        """Actualizar los datos de configuración desde la UI"""
+        # Básico
+        self.config_data["basic"]["layout"] = self.layout_combo.currentData() or "4_columns"
+        self.config_data["basic"]["background_color"] = self.bg_color_picker.get_color()
+        self.config_data["basic"]["text_color"] = self.text_color_picker.get_color()
+        self.config_data["basic"]["link_color"] = self.link_color_picker.get_color()
+        self.config_data["basic"]["link_hover_color"] = self.link_hover_color_picker.get_color()
+        self.config_data["basic"]["border_top"] = self.border_checkbox.isChecked()
+        self.config_data["basic"]["border_color"] = self.border_color_picker.get_color()
 
-    def update_social(self, network, value):
-        self.config_data["contact_social"]["social_media"][network] = value
-        self.config_changed.emit(self.config_data)
+        # Empresa
+        self.config_data["company"]["logo_url"] = self.logo_url_input.text()
+        self.config_data["company"]["company_name"] = self.company_name_input.text()
+        self.config_data["company"]["description"] = self.description_input.toPlainText()
+        self.config_data["company"]["address"] = self.address_input.text()
+        self.config_data["company"]["phone"] = self.phone_input.text()
+        self.config_data["company"]["email"] = self.email_input.text()
 
-    def update_link_title(self, index, value):
-        self.config_data["links"]["columns"][index]["title"] = value
-        self.config_changed.emit(self.config_data)
+        # Enlaces
+        for column_key, column_inputs in self.link_inputs.items():
+            self.config_data["links"][column_key]["title"] = column_inputs["title"].text()
+            for i, link_input in enumerate(column_inputs["links"]):
+                if i < len(self.config_data["links"][column_key]["links"]):
+                    self.config_data["links"][column_key]["links"][i]["text"] = link_input["text"].text()
+                    self.config_data["links"][column_key]["links"][i]["url"] = link_input["url"].text()
 
-    def update_link(self, col, idx, field, value):
-        self.config_data["links"]["columns"][col]["links"][idx][field] = value
-        self.config_changed.emit(self.config_data)
+        # Redes sociales
+        self.config_data["social"]["title"] = self.social_title_input.text()
+        for key, input_field in self.social_inputs.items():
+            self.config_data["social"][key] = input_field.text()
 
-    def update_legal(self, key, value):
-        self.config_data["legal"][key] = value
-        self.config_changed.emit(self.config_data)
+        # Newsletter
+        self.config_data["newsletter"]["enabled"] = self.newsletter_enabled_checkbox.isChecked()
+        self.config_data["newsletter"]["title"] = self.newsletter_title_input.text()
+        self.config_data["newsletter"]["description"] = self.newsletter_description_input.toPlainText()
+        self.config_data["newsletter"]["button_text"] = self.newsletter_button_input.text()
+        self.config_data["newsletter"]["placeholder"] = self.newsletter_placeholder_input.text()
 
-    def update_newsletter(self, key, value):
-        self.config_data["newsletter"][key] = value
-        self.config_changed.emit(self.config_data)
+        # Legal
+        self.config_data["legal"]["copyright_text"] = self.copyright_input.text()
+        self.config_data["legal"]["privacy_policy_url"] = self.privacy_url_input.text()
+        self.config_data["legal"]["terms_url"] = self.terms_url_input.text()
+        self.config_data["legal"]["cookies_url"] = self.cookies_url_input.text()
 
-    def update_partner_logo(self, index, value):
-        self.config_data["partners"]["logos"][index] = value
-        self.config_changed.emit(self.config_data)
+    def get_config_data(self):
+        """Obtener los datos de configuración actuales"""
+        self.update_config_data()
+        return self.config_data
+
+    def set_config_data(self, config_data):
+        """Establecer datos de configuración"""
+        self.config_data = config_data
+        # Aquí podrías actualizar la UI si es necesario
+
+    def update_active_cdns(self, active_cdns):
+        """Actualizar CDNs activos"""
+        self.active_cdns = active_cdns
+
+        # Actualizar IconLineEdit e IconTextEdit
+        icon_inputs = [
+            'logo_url_input', 'company_name_input', 'description_input',
+            'address_input', 'phone_input', 'email_input', 'social_title_input',
+            'newsletter_title_input', 'newsletter_description_input',
+            'newsletter_button_input', 'newsletter_placeholder_input',
+            'copyright_input', 'privacy_url_input', 'terms_url_input', 'cookies_url_input'
+        ]
+
+        for input_name in icon_inputs:
+            if hasattr(self, input_name):
+                getattr(self, input_name).update_active_cdns(active_cdns)
+
+        # Actualizar inputs de redes sociales
+        for social_input in self.social_inputs.values():
+            social_input.update_active_cdns(active_cdns)
+
+        # Actualizar inputs de enlaces
+        for column_inputs in self.link_inputs.values():
+            column_inputs["title"].update_active_cdns(active_cdns)
+            for link_input in column_inputs["links"]:
+                link_input["text"].update_active_cdns(active_cdns)
+                link_input["url"].update_active_cdns(active_cdns)

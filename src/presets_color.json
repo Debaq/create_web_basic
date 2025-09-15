@@ -1,14 +1,56 @@
 {
   "Bootstrap Default": {
     "primary": "#007bff",
-    "secondary": "#6c757d",
+    "secondary": "#6c757d", 
     "success": "#28a745",
     "danger": "#dc3545",
     "warning": "#ffc107",
     "info": "#17a2b8",
     "light": "#f8f9fa",
-    "dark": "#343a40"
+    "dark": "#343a40",
+    
+    "header_bg": "#007bff",
+    "header_text": "#ffffff",
+    "header_link": "#ffffff",
+    "header_link_hover": "#ffffff",
+    "header_border": "#dee2e6",
+    
+    "hero_bg": "#007bff",
+    "hero_text": "#ffffff",
+    "hero_eyebrow": "#ffc107",
+    "hero_overlay": "rgba(0,0,0,0.3)",
+    
+    "footer_bg": "#343a40",
+    "footer_text": "#ffffff",
+    "footer_link": "#cccccc",
+    "footer_link_hover": "#ffffff",
+    "footer_border": "#dee2e6",
+    
+    "section_eyebrow": "#007bff",
+    "section_title": "#343a40",
+    "section_text": "#666666",
+    "section_bg": "#ffffff",
+    
+    "card_bg": "#ffffff",
+    "card_border": "#e9ecef",
+    "card_shadow": "rgba(0,0,0,0.05)",
+    "card_shadow_hover": "rgba(0,0,0,0.1)",
+    "card_text": "#666666",
+    "card_title": "#343a40",
+    
+    "timeline_line": "#dee2e6",
+    "timeline_dot": "#007bff",
+    "timeline_dot_highlight": "#ffc107",
+    
+    "btn_text": "#ffffff",
+    "btn_border": "transparent",
+    
+    "body_bg": "#ffffff",
+    "body_text": "#343a40",
+    "link_color": "#007bff",
+    "link_hover": "#0056b3"
   },
+  
   "Material Design": {
     "primary": "#2196f3",
     "secondary": "#757575",
@@ -17,8 +59,50 @@
     "warning": "#ff9800",
     "info": "#00bcd4",
     "light": "#fafafa",
-    "dark": "#212121"
+    "dark": "#212121",
+    
+    "header_bg": "#2196f3",
+    "header_text": "#ffffff",
+    "header_link": "#ffffff",
+    "header_link_hover": "#ffffff",
+    "header_border": "#e0e0e0",
+    
+    "hero_bg": "#2196f3",
+    "hero_text": "#ffffff",
+    "hero_eyebrow": "#ff9800",
+    "hero_overlay": "rgba(0,0,0,0.3)",
+    
+    "footer_bg": "#212121",
+    "footer_text": "#ffffff",
+    "footer_link": "#bdbdbd",
+    "footer_link_hover": "#ffffff",
+    "footer_border": "#424242",
+    
+    "section_eyebrow": "#2196f3",
+    "section_title": "#212121",
+    "section_text": "#757575",
+    "section_bg": "#fafafa",
+    
+    "card_bg": "#ffffff",
+    "card_border": "#e0e0e0",
+    "card_shadow": "rgba(0,0,0,0.08)",
+    "card_shadow_hover": "rgba(0,0,0,0.16)",
+    "card_text": "#757575",
+    "card_title": "#212121",
+    
+    "timeline_line": "#e0e0e0",
+    "timeline_dot": "#2196f3",
+    "timeline_dot_highlight": "#ff9800",
+    
+    "btn_text": "#ffffff",
+    "btn_border": "transparent",
+    
+    "body_bg": "#fafafa",
+    "body_text": "#212121",
+    "link_color": "#2196f3",
+    "link_hover": "#1976d2"
   },
+  
   "Dark Theme": {
     "primary": "#bb86fc",
     "secondary": "#03dac6",
@@ -27,8 +111,50 @@
     "warning": "#ffab00",
     "info": "#64b5f6",
     "light": "#1e1e1e",
-    "dark": "#ffffff"
+    "dark": "#ffffff",
+    
+    "header_bg": "#121212",
+    "header_text": "#ffffff",
+    "header_link": "#bb86fc",
+    "header_link_hover": "#ffffff",
+    "header_border": "#333333",
+    
+    "hero_bg": "#1e1e1e",
+    "hero_text": "#ffffff",
+    "hero_eyebrow": "#ffab00",
+    "hero_overlay": "rgba(0,0,0,0.5)",
+    
+    "footer_bg": "#000000",
+    "footer_text": "#ffffff",
+    "footer_link": "#bb86fc",
+    "footer_link_hover": "#ffffff",
+    "footer_border": "#333333",
+    
+    "section_eyebrow": "#bb86fc",
+    "section_title": "#ffffff",
+    "section_text": "#b3b3b3",
+    "section_bg": "#1e1e1e",
+    
+    "card_bg": "#2a2a2a",
+    "card_border": "#404040",
+    "card_shadow": "rgba(0,0,0,0.3)",
+    "card_shadow_hover": "rgba(0,0,0,0.5)",
+    "card_text": "#b3b3b3",
+    "card_title": "#ffffff",
+    
+    "timeline_line": "#404040",
+    "timeline_dot": "#bb86fc",
+    "timeline_dot_highlight": "#ffab00",
+    
+    "btn_text": "#000000",
+    "btn_border": "transparent",
+    
+    "body_bg": "#121212",
+    "body_text": "#ffffff",
+    "link_color": "#bb86fc",
+    "link_hover": "#d7b9ff"
   },
+  
   "Ocean Blue": {
     "primary": "#006994",
     "secondary": "#4a90a4",
@@ -37,8 +163,50 @@
     "warning": "#f77f00",
     "info": "#219ebc",
     "light": "#f1faee",
-    "dark": "#264653"
+    "dark": "#264653",
+    
+    "header_bg": "#006994",
+    "header_text": "#ffffff",
+    "header_link": "#ffffff",
+    "header_link_hover": "#f1faee",
+    "header_border": "#219ebc",
+    
+    "hero_bg": "#264653",
+    "hero_text": "#f1faee",
+    "hero_eyebrow": "#f77f00",
+    "hero_overlay": "rgba(38,70,83,0.7)",
+    
+    "footer_bg": "#264653",
+    "footer_text": "#f1faee",
+    "footer_link": "#219ebc",
+    "footer_link_hover": "#ffffff",
+    "footer_border": "#4a90a4",
+    
+    "section_eyebrow": "#006994",
+    "section_title": "#264653",
+    "section_text": "#4a90a4",
+    "section_bg": "#f1faee",
+    
+    "card_bg": "#ffffff",
+    "card_border": "#219ebc",
+    "card_shadow": "rgba(0,105,148,0.1)",
+    "card_shadow_hover": "rgba(0,105,148,0.2)",
+    "card_text": "#4a90a4",
+    "card_title": "#264653",
+    
+    "timeline_line": "#219ebc",
+    "timeline_dot": "#006994",
+    "timeline_dot_highlight": "#f77f00",
+    
+    "btn_text": "#ffffff",
+    "btn_border": "transparent",
+    
+    "body_bg": "#f1faee",
+    "body_text": "#264653",
+    "link_color": "#006994",
+    "link_hover": "#004d6b"
   },
+  
   "Sunset Orange": {
     "primary": "#f4511e",
     "secondary": "#8d6e63",
@@ -47,6 +215,47 @@
     "warning": "#ffa000",
     "info": "#0288d1",
     "light": "#fff3e0",
-    "dark": "#3e2723"
+    "dark": "#3e2723",
+    
+    "header_bg": "#f4511e",
+    "header_text": "#ffffff",
+    "header_link": "#ffffff",
+    "header_link_hover": "#fff3e0",
+    "header_border": "#ffa000",
+    
+    "hero_bg": "#3e2723",
+    "hero_text": "#fff3e0",
+    "hero_eyebrow": "#ffa000",
+    "hero_overlay": "rgba(62,39,35,0.8)",
+    
+    "footer_bg": "#3e2723",
+    "footer_text": "#fff3e0",
+    "footer_link": "#ffa000",
+    "footer_link_hover": "#ffffff",
+    "footer_border": "#8d6e63",
+    
+    "section_eyebrow": "#f4511e",
+    "section_title": "#3e2723",
+    "section_text": "#8d6e63",
+    "section_bg": "#fff3e0",
+    
+    "card_bg": "#ffffff",
+    "card_border": "#ffa000",
+    "card_shadow": "rgba(244,81,30,0.1)",
+    "card_shadow_hover": "rgba(244,81,30,0.2)",
+    "card_text": "#8d6e63",
+    "card_title": "#3e2723",
+    
+    "timeline_line": "#ffa000",
+    "timeline_dot": "#f4511e",
+    "timeline_dot_highlight": "#ffa000",
+    
+    "btn_text": "#ffffff",
+    "btn_border": "transparent",
+    
+    "body_bg": "#fff3e0",
+    "body_text": "#3e2723",
+    "link_color": "#f4511e",
+    "link_hover": "#d84315"
   }
 }

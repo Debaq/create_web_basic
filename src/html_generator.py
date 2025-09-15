@@ -128,18 +128,14 @@ class HTMLGenerator:
         css_content = "<style>\n"
         
         # Variables CSS con colores personalizados
-        variables = self.css_data.get("variables", {}).copy()
-        variables.update(colors)  # Sobrescribir con colores del usuario
-        
-        # Generar CSS variables
         css_vars = []
-        for key, value in variables.items():
+        for key, value in colors.items():
             css_key = key.replace("_", "-")
             css_vars.append(f"--{css_key}: {value}")
         
         css_content += ":root {\n    " + ";\n    ".join(css_vars) + ";\n}\n"
         
-        # Base styles
+        # Base styles (sin duplicar variables)
         for style in self.css_data.get("base_styles", []):
             css_content += style + "\n"
         
@@ -439,10 +435,69 @@ class HTMLGenerator:
     
     def handle_footer_section(self, section_name, config):
         """Handler para secciones footer"""
+        if not config.get("enabled"):
+            return ""
+        
+        basic = config.get("basic", {})
+        company = config.get("company", {})
+        links = config.get("links", {})
+        social = config.get("social", {})
+        newsletter = config.get("newsletter", {})
+        legal = config.get("legal", {})
+        
+        # Estilos del footer
+        footer_styles = []
+        if basic.get("background_color"):
+            footer_styles.append(f"background-color: {basic['background_color']}")
+        if basic.get("text_color"):
+            footer_styles.append(f"color: {basic['text_color']}")
+        if basic.get("border_top"):
+            border_color = basic.get("border_color", "#dee2e6")
+            footer_styles.append(f"border-top: 1px solid {border_color}")
+        
+        footer_custom_styles = "; ".join(footer_styles)
+        
+        # Variables CSS para colores
+        css_vars = []
+        if basic.get("link_color"):
+            css_vars.append(f"--footer-link-color: {basic['link_color']}")
+        if basic.get("link_hover_color"):
+            css_vars.append(f"--footer-link-hover: {basic['link_hover_color']}")
+        footer_css_vars = "; ".join(css_vars)
+        
+        # Layout del footer
+        layout = basic.get("layout", "4_columns")
+        
+        # Información de la empresa
+        company_html = self.process_company_section(company)
+        
+        # Columnas de enlaces
+        links_columns_html = self.process_links_columns(links, layout)
+        
+        # Redes sociales
+        social_html = self.process_social_section(social)
+        
+        # Newsletter
+        newsletter_html = self.process_newsletter_section(newsletter)
+        
+        # Información legal
+        legal_html = self.process_legal_section(legal)
+        
+        # Usar template
         template = self.templates.get("section_templates", {}).get("footer", {}).get("template", "")
         if not template:
             return "<!-- Template footer no encontrado -->"
-        return template
+        
+        return template.format(
+            footer_custom_styles=footer_custom_styles,
+            footer_css_vars=footer_css_vars,
+            layout_class=f"footer-{layout.replace('_', '-')}",
+            company_html=company_html,
+            links_columns_html=links_columns_html,
+            social_html=social_html,
+            newsletter_html=newsletter_html,
+            legal_html=legal_html
+        )
     
     # Métodos helper
     
@@ -572,3 +627,176 @@ class HTMLGenerator:
         except KeyError as e:
             print(f"Campo faltante en timeline item template: {e}")
             return ""
+
+    def process_company_section(self, company):
+        """Procesar sección de información de la empresa"""
+        if not any(company.values()):
+            return ""
+        
+        company_parts = []
+        
+        # Logo y nombre
+        logo_url = company.get("logo_url", "")
+        company_name = company.get("company_name", "")
+        
+        if logo_url:
+            company_parts.append(f'<img src="{logo_url}" alt="{company_name}" class="footer-logo">')
+        
+        if company_name:
+            company_parts.append(f'<h5 class="footer-company-name">{company_name}</h5>')
+        
+        # Descripción
+        description = company.get("description", "")
+        if description:
+            company_parts.append(f'<p class="footer-description">{description}</p>')
+        
+        # Información de contacto
+        contact_parts = []
+        address = company.get("address", "")
+        phone = company.get("phone", "")
+        email = company.get("email", "")
+        
+        if address:
+            contact_parts.append(f'<div class="footer-contact-item">📍 {address}</div>')
+        if phone:
+            contact_parts.append(f'<div class="footer-contact-item"><a href="tel:{phone}">📞 {phone}</a></div>')
+        if email:
+            contact_parts.append(f'<div class="footer-contact-item"><a href="mailto:{email}">✉️ {email}</a></div>')
+        
+        if contact_parts:
+            company_parts.append(f'<div class="footer-contact">{"".join(contact_parts)}</div>')
+        
+        return f'<div class="footer-company">{"".join(company_parts)}</div>' if company_parts else ""
+
+    def process_links_columns(self, links, layout):
+        """Procesar columnas de enlaces"""
+        if not links:
+            return ""
+        
+        columns_html = []
+        
+        # Determinar cuántas columnas mostrar según el layout
+        max_columns = int(layout.split("_")[0]) if layout != "1_column" else 1
+        
+        for i in range(1, min(4, max_columns)):  # Máximo 3 columnas de enlaces
+            column_key = f"column_{i}"
+            if column_key not in links:
+                continue
+                
+            column_data = links[column_key]
+            title = column_data.get("title", "")
+            column_links = column_data.get("links", [])
+            
+            if not title and not any(link.get("text") for link in column_links):
+                continue
+            
+            column_html = []
+            
+            if title:
+                column_html.append(f'<h6 class="footer-column-title">{title}</h6>')
+            
+            if column_links:
+                links_list = []
+                for link in column_links:
+                    text = link.get("text", "")
+                    url = link.get("url", "#")
+                    if text:
+                        links_list.append(f'<li><a href="{url}">{text}</a></li>')
+                
+                if links_list:
+                    column_html.append(f'<ul class="footer-links">{"".join(links_list)}</ul>')
+            
+            if column_html:
+                columns_html.append(f'<div class="footer-column">{"".join(column_html)}</div>')
+        
+        return "".join(columns_html)
+
+    def process_social_section(self, social):
+        """Procesar sección de redes sociales"""
+        if not social:
+            return ""
+        
+        title = social.get("title", "")
+        social_links = []
+        
+        social_platforms = {
+            "facebook": "📘", "twitter": "🐦", "instagram": "📷",
+            "linkedin": "💼", "youtube": "🎥", "github": "⚡"
+        }
+        
+        for platform, icon in social_platforms.items():
+            url = social.get(platform, "")
+            if url:
+                social_links.append(f'<a href="{url}" target="_blank" rel="noopener" title="{platform.title()}" class="footer-social-link">{icon}</a>')
+        
+        if not social_links:
+            return ""
+        
+        social_html = []
+        if title:
+            social_html.append(f'<h6 class="footer-social-title">{title}</h6>')
+        
+        social_html.append(f'<div class="footer-social-links">{"".join(social_links)}</div>')
+        
+        return f'<div class="footer-social">{"".join(social_html)}</div>'
+
+    def process_newsletter_section(self, newsletter):
+        """Procesar sección de newsletter"""
+        if not newsletter.get("enabled"):
+            return ""
+        
+        title = newsletter.get("title", "")
+        description = newsletter.get("description", "")
+        button_text = newsletter.get("button_text", "Suscribirse")
+        placeholder = newsletter.get("placeholder", "Tu email")
+        
+        newsletter_html = []
+        
+        if title:
+            newsletter_html.append(f'<h6 class="footer-newsletter-title">{title}</h6>')
+        
+        if description:
+            newsletter_html.append(f'<p class="footer-newsletter-description">{description}</p>')
+        
+        # Formulario de newsletter
+        form_html = f'''
+        <form class="footer-newsletter-form">
+            <div class="input-group">
+                <input type="email" class="form-control" placeholder="{placeholder}" required>
+                <button type="submit" class="btn btn-primary">{button_text}</button>
+            </div>
+        </form>
+        '''
+        newsletter_html.append(form_html)
+        
+        return f'<div class="footer-newsletter">{"".join(newsletter_html)}</div>'
+
+    def process_legal_section(self, legal):
+        """Procesar sección legal"""
+        if not legal:
+            return ""
+        
+        copyright_text = legal.get("copyright_text", "")
+        privacy_url = legal.get("privacy_policy_url", "")
+        terms_url = legal.get("terms_url", "")
+        cookies_url = legal.get("cookies_url", "")
+        
+        legal_html = []
+        
+        # Copyright
+        if copyright_text:
+            legal_html.append(f'<div class="footer-copyright">{copyright_text}</div>')
+        
+        # Enlaces legales
+        legal_links = []
+        if privacy_url:
+            legal_links.append(f'<a href="{privacy_url}">Política de privacidad</a>')
+        if terms_url:
+            legal_links.append(f'<a href="{terms_url}">Términos de uso</a>')
+        if cookies_url:
+            legal_links.append(f'<a href="{cookies_url}">Política de cookies</a>')
+        
+        if legal_links:
+            legal_html.append(f'<div class="footer-legal-links">{" | ".join(legal_links)}</div>')
+        
+        return f'<div class="footer-legal">{"".join(legal_html)}</div>' if legal_html else ""
