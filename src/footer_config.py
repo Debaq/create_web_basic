@@ -13,12 +13,23 @@ class FooterConfigPanel(QWidget):
 
     # Signal emitido cuando cambia alguna configuración
     config_changed = Signal(dict)
+    # Signal específico para cambios de color - emite: color_key, color_value
+    color_changed = Signal(str, str)
 
     def __init__(self, active_cdns=None, parent=None):
         super().__init__(parent)
 
         # CDNs activos para fuentes e iconos
         self.active_cdns = active_cdns or {}
+
+        # Mapeo de colores locales del footer a colores globales
+        self.color_mapping = {
+            "background_color": "footer_bg",
+            "text_color": "footer_text",
+            "link_color": "footer_link",
+            "link_hover_color": "footer_link_hover",
+            "border_color": "footer_border"
+        }
 
         # Datos de configuración del footer
         self.config_data = {
@@ -93,6 +104,9 @@ class FooterConfigPanel(QWidget):
         # Referencias a widgets de enlaces dinámicos
         self.link_inputs = {}
 
+        # Referencias a color pickers
+        self.color_pickers = {}
+
         self.setup_ui()
         self.connect_signals()
 
@@ -147,15 +161,23 @@ class FooterConfigPanel(QWidget):
         colors_form = QFormLayout(colors_group)
 
         self.bg_color_picker = ColorPickerWithInput(self.config_data["basic"]["background_color"])
+        self.bg_color_picker.color_changed.connect(lambda color: self.on_footer_color_changed("background_color", color))
+        self.color_pickers["background_color"] = self.bg_color_picker
         colors_form.addRow("Fondo:", self.bg_color_picker)
 
         self.text_color_picker = ColorPickerWithInput(self.config_data["basic"]["text_color"])
+        self.text_color_picker.color_changed.connect(lambda color: self.on_footer_color_changed("text_color", color))
+        self.color_pickers["text_color"] = self.text_color_picker
         colors_form.addRow("Texto:", self.text_color_picker)
 
         self.link_color_picker = ColorPickerWithInput(self.config_data["basic"]["link_color"])
+        self.link_color_picker.color_changed.connect(lambda color: self.on_footer_color_changed("link_color", color))
+        self.color_pickers["link_color"] = self.link_color_picker
         colors_form.addRow("Enlaces:", self.link_color_picker)
 
         self.link_hover_color_picker = ColorPickerWithInput(self.config_data["basic"]["link_hover_color"])
+        self.link_hover_color_picker.color_changed.connect(lambda color: self.on_footer_color_changed("link_hover_color", color))
+        self.color_pickers["link_hover_color"] = self.link_hover_color_picker
         colors_form.addRow("Enlaces hover:", self.link_hover_color_picker)
 
         layout.addWidget(colors_group)
@@ -169,6 +191,8 @@ class FooterConfigPanel(QWidget):
         border_form.addRow("", self.border_checkbox)
 
         self.border_color_picker = ColorPickerWithInput(self.config_data["basic"]["border_color"])
+        self.border_color_picker.color_changed.connect(lambda color: self.on_footer_color_changed("border_color", color))
+        self.color_pickers["border_color"] = self.border_color_picker
         border_form.addRow("Color del borde:", self.border_color_picker)
 
         layout.addWidget(border_group)
@@ -356,12 +380,8 @@ class FooterConfigPanel(QWidget):
 
         # Tab básico
         self.layout_combo.currentTextChanged.connect(self.on_config_changed)
-        self.bg_color_picker.color_changed.connect(self.on_config_changed)
-        self.text_color_picker.color_changed.connect(self.on_config_changed)
-        self.link_color_picker.color_changed.connect(self.on_config_changed)
-        self.link_hover_color_picker.color_changed.connect(self.on_config_changed)
+        # Los color_changed ya están conectados en create_basic_tab
         self.border_checkbox.toggled.connect(self.on_config_changed)
-        self.border_color_picker.color_changed.connect(self.on_config_changed)
 
         # Tab empresa
         self.logo_url_input.textChanged.connect(self.on_config_changed)
@@ -396,6 +416,55 @@ class FooterConfigPanel(QWidget):
         self.terms_url_input.textChanged.connect(self.on_config_changed)
         self.cookies_url_input.textChanged.connect(self.on_config_changed)
 
+    def on_footer_color_changed(self, local_color_key, new_color):
+        """Handler cuando cambia un color específico del footer"""
+        # Actualizar config local
+        self.config_data["basic"][local_color_key] = new_color
+
+        # Obtener la clave global correspondiente
+        if local_color_key in self.color_mapping:
+            global_color_key = self.color_mapping[local_color_key]
+            # Emitir signal para sincronizar con general_config
+            self.color_changed.emit(global_color_key, new_color)
+
+        # Emitir cambio de configuración
+        self.on_config_changed()
+
+    def initialize_colors_from_general(self, general_colors):
+        """Inicializar colores del footer desde general_config al inicio"""
+        for local_key, global_key in self.color_mapping.items():
+            if global_key in general_colors:
+                color_value = general_colors[global_key]
+                self.config_data["basic"][local_key] = color_value
+
+                # Actualizar UI si ya existe el picker
+                if local_key in self.color_pickers:
+                    picker = self.color_pickers[local_key]
+                    picker.set_color(color_value)
+
+    def receive_color_from_general(self, global_color_key, new_color):
+        """Recibir cambio de color desde general_config"""
+        # Mapeo inverso para encontrar la clave local
+        local_color_key = None
+        for local_key, global_key in self.color_mapping.items():
+            if global_key == global_color_key:
+                local_color_key = local_key
+                break
+
+        if local_color_key and local_color_key in self.color_pickers:
+            # Actualizar config local
+            self.config_data["basic"][local_color_key] = new_color
+
+            # Actualizar UI sin emitir signals (evitar bucle)
+            picker = self.color_pickers[local_color_key]
+            picker.color_changed.disconnect()
+            picker.set_color(new_color)
+            # Reconectar con el handler correcto
+            picker.color_changed.connect(lambda color, key=local_color_key: self.on_footer_color_changed(key, color))
+
+            # Solo emitir config_changed, no color_changed para evitar bucle
+            self.config_changed.emit(self.config_data)
+
     def on_enabled_changed(self, enabled):
         """Handler cuando se activa/desactiva el footer"""
         self.config_data["enabled"] = enabled
@@ -411,12 +480,8 @@ class FooterConfigPanel(QWidget):
         """Actualizar los datos de configuración desde la UI"""
         # Básico
         self.config_data["basic"]["layout"] = self.layout_combo.currentData() or "4_columns"
-        self.config_data["basic"]["background_color"] = self.bg_color_picker.get_color()
-        self.config_data["basic"]["text_color"] = self.text_color_picker.get_color()
-        self.config_data["basic"]["link_color"] = self.link_color_picker.get_color()
-        self.config_data["basic"]["link_hover_color"] = self.link_hover_color_picker.get_color()
+        # Los colores ya se actualizan en on_footer_color_changed
         self.config_data["basic"]["border_top"] = self.border_checkbox.isChecked()
-        self.config_data["basic"]["border_color"] = self.border_color_picker.get_color()
 
         # Empresa
         self.config_data["company"]["logo_url"] = self.logo_url_input.text()

@@ -226,8 +226,8 @@ class HTMLPreviewPanel(QWidget):
         self.preview_browser.setContextMenuPolicy(Qt.NoContextMenu)
         viewer_layout.addWidget(self.preview_browser)
         
-        self.preview_tabs.addTab(viewer_widget, "🖥️ Visor")
-    
+        self.preview_tabs.addTab(viewer_widget, "🖥️ Web Preview (Mi Sitio Web)")
+
     def setup_html_source_tab(self):
         """Configurar tab del código fuente HTML"""
         html_widget = QWidget()
@@ -247,14 +247,16 @@ class HTMLPreviewPanel(QWidget):
     
     def update_preview(self, html_content, errors=None):
         """Actualizar el preview con nuevo contenido HTML"""
+        print("🔄 Iniciando update_preview...")
+
         try:
             # Guardar HTML en archivo temporal
+            print("💾 Guardando HTML en archivo temporal...")
             with open(self.html_file_path, 'w', encoding='utf-8') as f:
                 f.write(html_content)
-            
-            # Actualizar visor web
+
             self.preview_browser.setHtml(html_content)
-                        
+
             # Reset del icono de pestaña si no hay favicon
             if "<link rel=\"icon\"" not in html_content:
                 from PySide6.QtGui import QIcon
@@ -262,8 +264,32 @@ class HTMLPreviewPanel(QWidget):
 
             # Actualizar código fuente
             self.html_source_view.setPlainText(html_content)
-            
+
+            try:
+                # Buscar el título en el HTML content
+                import re
+
+                # Mostrar una muestra del HTML para debug
+                html_sample = html_content[:500] + "..." if len(html_content) > 500 else html_content
+
+                title_match = re.search(r'<title>(.*?)</title>', html_content, re.IGNORECASE | re.DOTALL)
+
+                if title_match:
+                    site_title = title_match.group(1).strip()
+                    new_tab_title = f"🖥️ Web Preview ({site_title})"
+                    self.preview_tabs.setTabText(0, new_tab_title)
+                else:
+                    self.preview_tabs.setTabText(0, "🖥️ Web Preview (Sin título)")
+
+            except Exception as e:
+                print(f"❌ Error al extraer título: {e}")
+                print(f"❌ Tipo de error: {type(e).__name__}")
+                self.preview_tabs.setTabText(0, "🖥️ Web Preview (Error)")
+
         except Exception as e:
+            print(f"❌ Error general en update_preview: {e}")
+            print(f"❌ Tipo de error: {type(e).__name__}")
+
             # Mostrar error en caso de fallo
             error_html = f"""
             <html>
@@ -275,11 +301,17 @@ class HTMLPreviewPanel(QWidget):
             """
             self.preview_browser.setHtml(error_html)
             self.html_source_view.setPlainText(f"Error: {str(e)}")
+
         # Mostrar errores en marcadores de línea
+        print("🔍 Procesando errores de línea...")
         if errors:
+            print(f"⚠️ Se encontraron {len(errors)} errores")
             self.html_source_view.set_errors(errors)
         else:
+            print("✅ No hay errores de línea")
             self.html_source_view.set_errors([])
+
+        print("🏁 update_preview completado")
             
     
     def toggle_mobile_view(self):
